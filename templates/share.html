@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Share Your Live Location — PinDrop</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body class="share-body">
+  <main class="share-container">
+    <div class="share-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+          <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+      </div>
+      <div>
+        <h1>PinDrop</h1>
+        <p class="subtitle">Consent-Based Live Location Sharing</p>
+      </div>
+    </div>
+
+    {% if error_message %}
+    <div class="card share-card">
+      <h2>Link Unavailable</h2>
+      <p class="card-desc">{{ error_message }}</p>
+      <a href="/" class="btn btn-secondary btn-block">Go to PinDrop Home</a>
+    </div>
+    {% else %}
+    <div class="card share-card">
+      <div class="share-status-top">
+        <span id="senderStatusDot" class="dot dot-waiting"></span>
+        <span id="senderStatusText" class="status-pill status-waiting">Not sharing yet</span>
+      </div>
+
+      <h2 class="share-title">Location Request: <span id="senderLabel">{{ session_info.label }}</span></h2>
+      <p class="card-desc">
+        Agar aap apni <strong>asli live GPS pin-drop location</strong> share karna chahte hain, to niche diye gaye button par click karke browser permission <strong>Allow</strong> karein.
+      </p>
+
+      <ul class="consent-list">
+        <li>Sirf aapka exact <strong>GPS pin, accuracy, speed aur timestamp</strong> share hoga.</li>
+        <li>Jab chahein <strong>Stop Sharing</strong> daba kar turant band kar sakte hain.</li>
+        <li>Ye link automatic expire ho jayega: <strong id="senderExpiry">{{ session_info.expiresAt }}</strong></li>
+      </ul>
+
+      <div id="senderAlert" class="inline-alert alert-warn hidden"></div>
+
+      <div class="share-actions">
+        <button type="button" id="startShareBtn" class="btn btn-primary btn-lg btn-block">
+          Allow &amp; Start Sharing Location
+        </button>
+        <button type="button" id="stopShareBtn" class="btn btn-danger btn-lg btn-block hidden">
+          Stop Sharing Location
+        </button>
+      </div>
+
+      <div class="sender-metrics hidden" id="senderMetrics">
+        <div class="mini-stat">
+          <span class="stat-label">Your Coordinates</span>
+          <span class="stat-value mono" id="myCoords">—</span>
+        </div>
+        <div class="mini-stat">
+          <span class="stat-label">Accuracy</span>
+          <span class="stat-value" id="myAccuracy">—</span>
+        </div>
+        <div class="mini-stat">
+          <span class="stat-label">Updates Sent</span>
+          <span class="stat-value" id="myUpdates">0</span>
+        </div>
+      </div>
+
+      <div id="senderMapWrap" class="sender-map-wrap hidden">
+        <div id="senderMap" class="sender-map"></div>
+      </div>
+    </div>
+
+    <p class="share-footer">
+      Powered by free open-source Leaflet &amp; OpenStreetMap. No location is ever collected without your permission.
+    </p>
+    {% endif %}
+  </main>
+
+  {% if not error_message %}
+  <script>
+    window.PINDROP_SHARE = {
+      token: {{ share_token | tojson }},
+      initial: {{ session_info | tojson }}
+    };
+  </script>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="{{ url_for('static', filename='js/share.js') }}"></script>
+  {% endif %}
+</body>
+</html>

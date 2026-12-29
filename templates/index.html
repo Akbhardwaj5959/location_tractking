@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PinDrop — Live Location Sharing &amp; Number Info</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <h1>PinDrop</h1>
+          <p class="subtitle">Real GPS Pin-Drop Sharing &amp; Phone Number Info</p>
+        </div>
+      </div>
+
+      <div class="trust-badges">
+        <span class="badge badge-green">Real GPS Only</span>
+        <span class="badge badge-blue">Consent-Based</span>
+        <span class="badge badge-slate">100% Free &amp; Open-Source</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="tab-bar" role="tablist" aria-label="Main tools">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="tracker" id="tabBtnTracker">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+        </svg>
+        Live Pin-Drop Tracker
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="lookup" id="tabBtnLookup">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+        </svg>
+        Phone Number Info
+      </button>
+    </nav>
+
+    <!-- TAB 1: LIVE PIN-DROP TRACKER -->
+    <section id="panel-tracker" class="tab-panel active" role="tabpanel" aria-labelledby="tabBtnTracker">
+      <div class="tracker-grid">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+          <div class="card">
+            <h2 class="card-title">Create Share Link</h2>
+            <p class="card-desc">
+              Ek link bana kar WhatsApp/SMS se bhejo. Jaise hi samne wala <strong>Allow Location</strong> click karega, unka asli GPS pin-drop live map par dikhega.
+            </p>
+            <form id="createSessionForm" class="form-stack">
+              <div class="field">
+                <label for="sessionLabel">Name / Label</label>
+                <input id="sessionLabel" type="text" maxlength="60" placeholder="e.g. Rahul, Family, Delivery" />
+              </div>
+              <div class="field">
+                <label for="sessionPhone">Phone Number <span class="optional">(optional, for WhatsApp)</span></label>
+                <input id="sessionPhone" type="tel" maxlength="30" placeholder="e.g. +91 98765 43210" />
+              </div>
+              <div class="field">
+                <label for="sessionTtl">Link Expiry</label>
+                <select id="sessionTtl">
+                  <option value="15">15 Minutes</option>
+                  <option value="60" selected>1 Hour</option>
+                  <option value="360">6 Hours</option>
+                  <option value="1440">24 Hours</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block" id="createSessionBtn">
+                Generate Live Share Link
+              </button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header-row">
+              <h2 class="card-title">Your Sessions</h2>
+              <button type="button" class="btn-link" id="clearHistoryBtn">Clear Ended</button>
+            </div>
+            <div id="sessionList" class="session-list">
+              <p class="empty-muted">No sessions yet. Create a link above to start.</p>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right Map & Details -->
+        <div class="map-column">
+          <div class="card share-banner hidden" id="shareBanner">
+            <div class="share-banner-top">
+              <div>
+                <div class="status-row">
+                  <span id="activeStatusDot" class="dot dot-waiting"></span>
+                  <strong id="activeSessionName">Session</strong>
+                  <span id="activeStatusLabel" class="status-pill status-waiting">Waiting for permission</span>
+                  <span id="presenceBadge" class="presence-pill hidden">Link open</span>
+                </div>
+                <p class="meta-line" id="activeExpiryMeta"></p>
+              </div>
+              <div class="banner-actions">
+                <button type="button" class="btn btn-danger btn-sm" id="endSessionBtn">End Session</button>
+              </div>
+            </div>
+
+            <div class="link-box">
+              <input type="text" id="shareUrlInput" readonly aria-label="Shareable link" />
+              <button type="button" class="btn btn-secondary btn-sm" id="copyLinkBtn">Copy Link</button>
+              <a id="whatsappShareBtn" class="btn btn-whatsapp btn-sm" target="_blank" rel="noopener">WhatsApp</a>
+              <button type="button" class="btn btn-secondary btn-sm" id="toggleQrBtn">QR Code</button>
+              <a id="openShareTestBtn" class="btn btn-ghost btn-sm" target="_blank" rel="noopener">Test Link ↗</a>
+            </div>
+
+            <div id="qrBox" class="qr-box hidden">
+              <img id="qrImage" alt="QR code for sharing link" />
+              <p>Apne ya family member ke phone camera se scan karke share page kholen.</p>
+            </div>
+
+            <div id="localhostWarning" class="inline-alert alert-error hidden">
+              <strong>Phone par ye link nahi khulega!</strong> Abhi aap <code>localhost</code> (ya plain <code>http://</code>) par ho — phone par <code>localhost</code> ka matlab phone khud hota hai, aur browser GPS sirf <code>https://</code> par chalta hai.<br />
+              <strong>Fix:</strong> <code>run.bat</code> chalte rehne dein, phir folder mein <code>start_https.bat</code> double-click karein. Jo <code>https://...</code> URL mile, use apne browser mein kholein aur wahan se link copy/WhatsApp karein.
+            </div>
+
+            <div id="senderErrorBanner" class="inline-alert alert-warn hidden"></div>
+          </div>
+
+          <div class="card map-card">
+            <div class="map-toolbar">
+              <div class="map-toolbar-left">
+                <span id="mapModeText">OpenStreetMap (Free • Live GPS)</span>
+              </div>
+              <div class="map-toolbar-right">
+                <label class="toggle-label">
+                  <input type="checkbox" id="autoCenterToggle" checked />
+                  Auto-Center
+                </label>
+                <button type="button" class="btn btn-ghost btn-xs" id="fitTrailBtn" disabled>Fit Trail</button>
+                <button type="button" class="btn btn-ghost btn-xs" id="openGmapsBtn" disabled>Google Maps ↗</button>
+              </div>
+            </div>
+
+            <div class="map-wrapper">
+              <div id="liveMap" class="map-canvas"></div>
+              <div id="mapOverlay" class="map-overlay">
+                <div class="overlay-card">
+                  <div class="overlay-icon">
+                    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                      <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                  </div>
+                  <h3 id="overlayTitle">No Live GPS Fix Yet</h3>
+                  <p id="overlayDesc">
+                    Real location tabhi dikhegi jab samne wala link khol kar <strong>Allow Location</strong> click karega. Koi fake location nahi dikhayi jaati.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="telemetry-grid">
+              <div class="stat-box">
+                <span class="stat-label">Coordinates</span>
+                <div class="stat-value-row">
+                  <span class="stat-value mono" id="statCoords">—</span>
+                  <button type="button" class="icon-copy hidden" id="copyCoordsBtn" title="Copy coordinates">Copy</button>
+                </div>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">GPS Accuracy</span>
+                <span class="stat-value" id="statAccuracy">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Speed</span>
+                <span class="stat-value" id="statSpeed">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Last Update</span>
+                <span class="stat-value" id="statLastUpdate">—</span>
+              </div>
+            </div>
+
+            <div class="address-row">
+              <div class="address-text">
+                <span class="stat-label">Detected Street Address (OpenStreetMap)</span>
+                <p id="addressValue" class="muted-small">Address will appear after a real GPS fix arrives.</p>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="fetchAddressBtn" disabled>
+                Get Address
+              </button>
+            </div>
+          </div>
+
+          <div class="info-note">
+            <strong>Phone-to-Phone Note:</strong> Browser GPS security ki wajah se alag-alag phones par sirf <code>https://</code> links (ya <code>localhost</code>) par kaam karta hai. Local laptop par test karne ke liye <strong>Test Link ↗</strong> khol kar check kar sakte ho. Free internet hosting/tunnel guide <code>README.md</code> mein hai.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PHONE NUMBER INFO CHECKER -->
+    <section id="panel-lookup" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnLookup">
+      <div class="lookup-layout">
+        <div class="card">
+          <h2 class="card-title">Phone Number Info Checker</h2>
+          <p class="card-desc">
+            Google ke free open-source <code>libphonenumber</code> database se number ki validity, type, country, timezone aur original telecom operator check karein.
+          </p>
+
+          <form id="lookupForm" class="lookup-form">
+            <div class="field region-field">
+              <label for="lookupRegion">Default Country</label>
+              <select id="lookupRegion">
+                {% for c in countries %}
+                <option value="{{ c.code }}" {% if c.code == 'IN' %}selected{% endif %}>{{ c.name }} ({{ c.dial }})</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="field number-field">
+              <label for="lookupPhone">Phone Number</label>
+              <input id="lookupPhone" type="tel" placeholder="e.g. 9876543210 or +91 98765 43210" required />
+            </div>
+            <button type="submit" class="btn btn-primary" id="lookupSubmitBtn">Check Info</button>
+          </form>
+
+          <div id="lookupError" class="inline-alert alert-error hidden"></div>
+
+          <div class="inline-alert alert-info">
+            <strong>Honest Disclaimer:</strong> Ye sirf <em>static registry info</em> dikhata hai (live GPS nahi). Kisi bhi number ka asli live pin-drop location paane ke liye niche diye gaye button se <strong>Consent-Based Share Link</strong> bhejein.
+          </div>
+        </div>
+
+        <div id="lookupResultCard" class="card hidden">
+          <div class="result-header">
+            <div>
+              <h3 id="resInternational">—</h3>
+              <p id="resSubline" class="muted-small">—</p>
+            </div>
+            <span id="resValidBadge" class="badge">—</span>
+          </div>
+
+          <div class="details-grid">
+            <div class="detail-item">
+              <span class="detail-label">Country &amp; Dial Code</span>
+              <span class="detail-value" id="resCountry">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Number Type</span>
+              <span class="detail-value" id="resType">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Original Operator (Pre-MNP)</span>
+              <span class="detail-value" id="resCarrier">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Registry Region / City</span>
+              <span class="detail-value" id="resRegion">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Timezone(s)</span>
+              <span class="detail-value" id="resTimezones">—</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Possible Length?</span>
+              <span class="detail-value" id="resPossible">—</span>
+            </div>
+          </div>
+
+          <div class="formats-section">
+            <h4>Standard Formats</h4>
+            <div class="format-list" id="resFormats"></div>
+          </div>
+
+          <div class="result-cta">
+            <p class="muted-small" id="resDisclaimer"></p>
+            <button type="button" class="btn btn-primary" id="requestLiveFromLookupBtn">
+              Request Real Live Pin-Drop Link for This Number →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
