@@ -8,6 +8,8 @@
   const statusText = document.getElementById("senderStatusText");
   const expiryEl = document.getElementById("senderExpiry");
   const alertEl = document.getElementById("senderAlert");
+  const gpsGuideBox = document.getElementById("gpsGuideBox");
+  const retryGpsBtn = document.getElementById("retryGpsBtn");
   const startBtn = document.getElementById("startShareBtn");
   const stopBtn = document.getElementById("stopShareBtn");
   const metricsEl = document.getElementById("senderMetrics");
@@ -20,6 +22,7 @@
   let ws = null;
   let pingTimer = null;
   let isSharing = false;
+  let triedLowAccuracyFallback = false;
   let updateCount = initial.updateCount || 0;
   let senderMap = null;
   let senderMarker = null;
@@ -41,6 +44,14 @@
 
   function hideAlert() {
     alertEl.classList.add("hidden");
+  }
+
+  function showGpsGuide() {
+    if (gpsGuideBox) gpsGuideBox.classList.remove("hidden");
+  }
+
+  function hideGpsGuide() {
+    if (gpsGuideBox) gpsGuideBox.classList.add("hidden");
   }
 
   function initSenderMap(lat, lng, accuracy) {
@@ -158,8 +169,66 @@
     }
   }
 
+  function beginWatch(highAccuracy) {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!isSharing) return;
+        hideAlert();
+        hideGpsGuide();
+        triedLowAccuracyFallback = false;
+        setStatus("sharing", "Sharing live GPS");
+        sendLocation(pos);
+      },
+      (err) => {
+        if (!isSharing) return;
+
+        // If high-accuracy GPS fails indoors, retry once with standard accuracy
+        if (
+          highAccuracy &&
+          !triedLowAccuracyFallback &&
+          (err.code === err.POSITION_UNAVAILABLE || err.code === err.TIMEOUT)
+        ) {
+          triedLowAccuracyFallback = true;
+          setStatus("waiting", "Trying standard location...");
+          beginWatch(false);
+          return;
+        }
+
+        let message = "Unable to retrieve GPS location.";
+        if (err.code === err.PERMISSION_DENIED) {
+          message = "Location permission denied. Browser site settings mein Location ko Allow karein aur dobara try karein.";
+          hideGpsGuide();
+        } else if (err.code === err.POSITION_UNAVAILABLE) {
+          message = "Phone ka Location / GPS band hai ya signal nahi mil raha. Neeche diye gaye steps se Location ON karke Dobara Try karein.";
+          showGpsGuide();
+        } else if (err.code === err.TIMEOUT) {
+          message = "GPS lock timeout ho gaya. Phone ka Location ON check karein aur Dobara Try karein.";
+          showGpsGuide();
+        }
+        setStatus("permission_error", err.code === err.POSITION_UNAVAILABLE ? "Turn On GPS" : "GPS Error");
+        showAlert(message, "error");
+        reportError(message);
+        if (err.code === err.PERMISSION_DENIED) {
+          stopWatching(false);
+        }
+      },
+      {
+        enableHighAccuracy: highAccuracy,
+        maximumAge: highAccuracy ? 0 : 10000,
+        timeout: 15000,
+      }
+    );
+  }
+
   function startSharing() {
     hideAlert();
+    hideGpsGuide();
+    triedLowAccuracyFallback = false;
 
     if (!window.isSecureContext && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
       setStatus("permission_error", "HTTPS Required");
@@ -183,36 +252,7 @@
     startBtn.classList.add("hidden");
     stopBtn.classList.remove("hidden");
     setStatus("waiting", "Getting GPS signal...");
-
-    watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        if (!isSharing) return;
-        hideAlert();
-        setStatus("sharing", "Sharing live GPS");
-        sendLocation(pos);
-      },
-      (err) => {
-        let message = "Unable to retrieve GPS location.";
-        if (err.code === err.PERMISSION_DENIED) {
-          message = "Location permission denied. Browser site settings mein Location ko Allow karein aur dobara try karein.";
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          message = "GPS signal unavailable hai. Phone ka Location/GPS ON karke khuli jagah par try karein.";
-        } else if (err.code === err.TIMEOUT) {
-          message = "GPS lock timeout. Signal milte hi update bheja jayega.";
-        }
-        setStatus("permission_error", "GPS Error");
-        showAlert(message, "error");
-        reportError(message);
-        if (err.code === err.PERMISSION_DENIED) {
-          stopWatching(false);
-        }
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 0,
-        timeout: 15000,
-      }
-    );
+    beginWatch(true);
   }
 
   function stopWatching(notifyServer = true) {
@@ -223,6 +263,7 @@
     }
     startBtn.classList.remove("hidden");
     stopBtn.classList.add("hidden");
+    hideGpsGuide();
 
     if (notifyServer) {
       setStatus("stopped", "Sharing stopped");
@@ -236,6 +277,9 @@
 
   startBtn.addEventListener("click", startSharing);
   stopBtn.addEventListener("click", () => stopWatching(true));
+  if (retryGpsBtn) {
+    retryGpsBtn.addEventListener("click", startSharing);
+  }
 
   if (initial.status === "expired" || initial.status === "ended") {
     setStatus(initial.status, initial.status === "expired" ? "Link expired" : "Session ended");

@@ -53,6 +53,17 @@
 
       <div id="senderAlert" class="inline-alert alert-warn hidden"></div>
 
+      <div id="gpsGuideBox" class="inline-alert alert-info hidden">
+        <strong>Phone ka Location / GPS ON kaise karein:</strong>
+        <ul class="consent-list" style="margin: 8px 0 10px;">
+          <li><strong>Android:</strong> Upar se notification panel swipe karein aur <strong>Location</strong> ON karein (Settings → Location → On).</li>
+          <li><strong>iPhone:</strong> Settings → Privacy &amp; Security → <strong>Location Services</strong> ON karein (Safari/Chrome ko Allow rakhein).</li>
+        </ul>
+        <button type="button" id="retryGpsBtn" class="btn btn-primary btn-sm btn-block">
+          Location ON kar liya — Dobara Try Karein
+        </button>
+      </div>
+
       <div class="share-actions">
         <button type="button" id="startShareBtn" class="btn btn-primary btn-lg btn-block">
           Allow &amp; Start Sharing Location
