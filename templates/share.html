@@ -1,28 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>how are your mind</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <title>Share Your Live Location — PinDrop</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
 </head>
-
 <body class="share-body">
   <main class="share-container">
     <div class="share-brand">
       <div class="brand-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"
-          stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
           <circle cx="12" cy="10" r="3"></circle>
         </svg>
       </div>
       <div>
-        <h1>how are your mind</h1>
-        <p class="subtitle">Consent-Based Live tracking your mind</p>
+        <h1>PinDrop</h1>
+        <p class="subtitle">Consent-Based Live Location Sharing</p>
       </div>
     </div>
 
@@ -30,7 +31,7 @@
     <div class="card share-card">
       <h2>Link Unavailable</h2>
       <p class="card-desc">{{ error_message }}</p>
-      <a href="/" class="btn btn-secondary btn-block">Go to tracking Home</a>
+      <a href="/" class="btn btn-secondary btn-block">Go to PinDrop Home</a>
     </div>
     {% else %}
     <div class="card share-card">
@@ -39,14 +40,14 @@
         <span id="senderStatusText" class="status-pill status-waiting">Not sharing yet</span>
       </div>
 
-      <h2 class="share-title">tracking Request: <span id="senderLabel">{{ session_info.label }}</span></h2>
+      <h2 class="share-title">Location Request: <span id="senderLabel">{{ session_info.label }}</span></h2>
       <p class="card-desc">
-        Agar aap apni <strong>asli mind traking krna chahte h to </strong> share karna chahte hain, to niche diye gaye
-        button par click karke browser permission <strong>Allow</strong> karein.
+        Agar aap apni <strong>asli live GPS pin-drop location</strong> share karna chahte hain, to niche diye gaye button par click karke browser permission <strong>Allow</strong> karein.
       </p>
 
       <ul class="consent-list">
         <li>Sirf aapka exact <strong>GPS pin, accuracy, speed aur timestamp</strong> share hoga.</li>
+        <li>Jab chahein <strong>Stop Sharing</strong> daba kar turant band kar sakte hain.</li>
         <li>Ye link automatic expire ho jayega: <strong id="senderExpiry">{{ session_info.expiresAt }}</strong></li>
       </ul>
 
@@ -55,10 +56,8 @@
       <div id="gpsGuideBox" class="inline-alert alert-info hidden">
         <strong>Phone ka Location / GPS ON kaise karein:</strong>
         <ul class="consent-list" style="margin: 8px 0 10px;">
-          <li><strong>Android:</strong> Upar se notification panel swipe karein aur <strong>Location</strong> ON karein
-            (Settings → Location → On).</li>
-          <li><strong>iPhone:</strong> Settings → Privacy &amp; Security → <strong>Location Services</strong> ON karein
-            (Safari/Chrome ko Allow rakhein).</li>
+          <li><strong>Android:</strong> Upar se notification panel swipe karein aur <strong>Location</strong> ON karein (Settings → Location → On).</li>
+          <li><strong>iPhone:</strong> Settings → Privacy &amp; Security → <strong>Location Services</strong> ON karein (Safari/Chrome ko Allow rakhein).</li>
         </ul>
         <button type="button" id="retryGpsBtn" class="btn btn-primary btn-sm btn-block">
           Location ON kar liya — Dobara Try Karein
@@ -67,10 +66,10 @@
 
       <div class="share-actions">
         <button type="button" id="startShareBtn" class="btn btn-primary btn-lg btn-block">
-          Allow &amp; Start Sharing mind
+          Allow &amp; Start Sharing Location
         </button>
         <button type="button" id="stopShareBtn" class="btn btn-danger btn-lg btn-block hidden">
-          Stop Sharing mind
+          Stop Sharing Location
         </button>
       </div>
 
@@ -104,13 +103,15 @@
   <script>
     window.PINDROP_SHARE = {
       token: {{ share_token | tojson }},
-    initial: { { session_info | tojson } }
+      initial: {{ session_info | tojson }}
     };
   </script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
   <script src="{{ url_for('static', filename='js/share.js') }}"></script>
   {% endif %}
 </body>
-
 </html>
